@@ -12,6 +12,16 @@ class CAMPAIGN_API UTacticalMapDefinition : public ULevelMetadata
 {
 	GENERATED_BODY( )
 public:
+	// The size of the tactical extents volume in the level
+	UPROPERTY( VisibleAnywhere, BlueprintReadOnly )
+	FIntVector2 MapSize;
+
+	// Errors that were present when metadata was exported from the level
+	UPROPERTY( VisibleAnywhere )
+	TArray< FString > MapErrors;
+
+	// Verifiable Asset API
+	void Verify( const UObject *WorldContext ) override;
 
 protected:
 #if WITH_EDITOR

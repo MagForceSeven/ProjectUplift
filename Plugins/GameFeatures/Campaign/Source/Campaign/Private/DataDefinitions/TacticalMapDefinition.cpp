@@ -3,9 +3,20 @@
 #include "DataDefinitions/TacticalMapDefinition.h"
 
 #include "GameWorld/UpliftWorldSettings.h"
+#include "Tactical/Map/TacticalExtents.h"
 #include "Tactical/TacticalGameMode.h"
 
+#include "AssetValidation/AssetChecks.h"
+
 #include UE_INLINE_GENERATED_CPP_BY_NAME(TacticalMapDefinition)
+
+void UTacticalMapDefinition::Verify( const UObject *WorldContext )
+{
+	Super::Verify( WorldContext );
+
+	for (const auto &Error : MapErrors)
+		AssetChecks::AC_Message( this, Error, WorldContext );
+}
 
 #if WITH_EDITOR
 bool UTacticalMapDefinition::ShouldCreateMetadata( const UWorld *World ) const
@@ -22,6 +33,14 @@ void UTacticalMapDefinition::InitializeMetadata( const UWorld *World )
 {
 	Super::InitializeMetadata( World );
 
-	// TODO: Copy data from the world
+	const auto Extents = ATacticalExtents::GetSingleton( World );
+	if (Extents != nullptr)
+	{
+		MapSize = Extents->GetExtents_Tile( );
+	}
+	else
+	{
+		MapErrors.Push( TEXT( "No Tactical Extents Volume present" ) );
+	}
 }
 #endif

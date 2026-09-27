@@ -11,18 +11,20 @@
 
 #include "CampaignBundles.h"
 #include "Campaign/CampaignGameInstance.h"
+#include "Settings/CampaignSettings.h"
+#include "Settings/CampaignPIESettings.h"
 #include "SaveGames/UpliftCampaignSaveSubsystem.h"
 #include "SaveGames/UpliftCampaignSaveUtilities.h"
 
 #include "PersistentDataStore.h"
 #include "DataStoreActors/Campaign.h"
 #include "DataStoreActors/BattleData.h"
+#include "DataStoreActors/GameplayRand.h"
+#include "DataStoreActors/TacticalMapGrid.h"
 
 #include "GameFeatures/FeatureContentManager.h"
 #include "GameFeatures/StarfireFeatureData.h"
 #include "GameFeatures/Actions/GameFeatureAction_UpliftCampaign.h"
-
-#include "Settings/CampaignPIESettings.h"
 
 #include "Components/GameModeViewModels.h"
 #include "UI/ViewModels/TacticalPlayerVM.h"
@@ -86,6 +88,24 @@ void ATacticalGameMode::InitializeForQuickPlay( )
 			break;
 	}
 
+	// If we still don't have enough characters, spawn heroes from the new game initial roster
+	if (BattleData->Squad.Num( ) < CampaignState->SquadSize)
+	{
+		const auto GameplayRand = ADS_GameplayRand::GetSingleton( this );
+
+		const auto CampaignSettings = GetDefault< UCampaignSettings >( );
+		auto CampaignRoster = CampaignSettings->InitialRoster;
+		
+		while ((BattleData->Squad.Num( ) < CampaignState->SquadSize) && !CampaignRoster.IsEmpty())
+		{
+			const auto RandElement = GameplayRand->RemoveRandom( CampaignRoster );
+
+			const auto Hero = ADS_Hero::SpawnHero( this, RandElement );
+			CampaignState->AddToRoster( Hero );
+			BattleData->Squad.Push( Hero );
+		}
+	}
+
 	TransitionIntoMode( );
 }
 
@@ -100,6 +120,13 @@ void ATacticalGameMode::TransitionIntoMode( )
 	const auto CampaignState = ADS_Campaign::GetSingleton( this );
 
 	ensureAlways( BattleData->Squad.Num( ) == CampaignState->SquadSize );
+
+	const auto DataStore = UPersistentDataStore::GetSubsystem( this );
+	check( DataStore != nullptr );
+
+	const auto Grid = DataStore->SpawnSingleton< ADS_TacticalMapGrid >( true );
+	Grid->OnCreate( );
+	Grid->FinishSpawning( FTransform::Identity );
 
 	// ---------------------------------------------------------------------------------------------------------------
 	//   Allow the active features to add to the configuration of the new tactical session

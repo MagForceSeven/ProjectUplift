@@ -33,7 +33,13 @@ void USquadSelectScreen::TransitionToTactical( const UMissionDeploymentVM *VM )
 
 	const auto Library = UDataDefinitionLibrary::GetInstance( );
 
-	const auto TacticalMaps = Library->GetAllDefinitions< UTacticalMapDefinition >( );
+	auto TacticalMaps = Library->GetAllDefinitions< UTacticalMapDefinition >( );
+
+	// Remove maps that are likely unusable due to one or more configuration errors
+	TacticalMaps.RemoveAll( [ ]( const UTacticalMapDefinition *Definition ) -> bool
+	{
+		return !Definition->MapErrors.IsEmpty( );
+	} );
 
 	const auto GameplayRand = ADS_GameplayRand::GetSingleton( this );
 	if (const auto RandomMap = GameplayRand->PickRandom( TacticalMaps ))
