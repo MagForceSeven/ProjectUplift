@@ -17,10 +17,10 @@ ATacticalPawn::ATacticalPawn( )
 	PrimaryActorTick.bCanEverTick = true;
 	PrimaryActorTick.bStartWithTickEnabled = true;
 
-	USceneComponent *Root = CreateDefaultSubobject< USceneComponent >( "Root" );
+	RootComponent = CreateDefaultSubobject< USceneComponent >( "Root" );
 
 	Camera = CreateDefaultSubobject< UCameraComponent >( "Camera" );
-	Camera->SetupAttachment( Root );
+	Camera->SetupAttachment( RootComponent );
 	Camera->bUsePawnControlRotation = false;
 
 	CameraRadius = 1024.0f;
