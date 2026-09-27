@@ -33,12 +33,12 @@ void UEnumerateSaveGameHeaders_AsyncAction::Activate( void )
 	{
 		OnComplete.Broadcast( UserIndex, Headers );
 
-		EndAction( );
+		SetReadyToDestroy( );
 	});
 
 	UUpliftCampaignSaveUtilities::EnumerateSaveHeaders_Async( this, UserIndex, OnUtilityComplete, SaveFilter );
 
-	StartAction( this, false );
+	RegisterWithGameInstance( this );
 }
 
 UForEachSaveGameHeaders_AsyncAction* UForEachSaveGameHeaders_AsyncAction::ForEachSaveHeader( int UserIndex, UObject *WorldContext )
@@ -61,12 +61,12 @@ void UForEachSaveGameHeaders_AsyncAction::Activate( void )
 	{
 		OnComplete.Broadcast( );
 
-		EndAction( );
+		SetReadyToDestroy( );
 	});
 
 	UUpliftCampaignSaveUtilities::EnumerateSaveHeaders_Async( this, UserIndex, OnUtilityComplete, { }, OnSingleHeader );
 
-	StartAction( this, false );
+	RegisterWithGameInstance( this );
 }
 
 ULoadSaveGame_AsyncAction* ULoadSaveGame_AsyncAction::LoadSaveGame( const FString &SlotName, int UserIndex, UObject *WorldContext )
@@ -97,14 +97,14 @@ void ULoadSaveGame_AsyncAction::Activate( void )
 	else
 		UUpliftCampaignSaveUtilities::LoadSaveGameFromPath_Async( this, SlotName, FLoadAsyncCallback::CreateUObject( this, &ULoadSaveGame_AsyncAction::AsyncLoadComplete ) );
 
-	StartAction( this, false );
+	RegisterWithGameInstance( this );
 }
 
 void ULoadSaveGame_AsyncAction::AsyncLoadComplete( const FString &AsyncSlotName, int32 AsyncUserIndex, ESaveDataLoadResult Result, const UUpliftCampaignSaveHeader *Header, const UUpliftCampaignSave *SaveData )
 {
 	OnComplete.Broadcast( Result, SlotName, UserIndex );
 
-	EndAction( );
+	SetReadyToDestroy( );
 }
 
 USaveSaveGame_AsyncAction* USaveSaveGame_AsyncAction::SaveGameToSlot( const FString &SlotName, int UserIndex, FText DisplayName, UObject *WorldContext )
@@ -176,7 +176,7 @@ void USaveSaveGame_AsyncAction::Activate( void )
 	else // default save case where all the params can be forwarded directly to a generic save call
 		UUpliftCampaignSaveUtilities::SaveToSlot_Async( this, SlotName, UserIndex, SaveType, DisplayName, CompletionDelegate );
 
-	StartAction( this, false );
+	RegisterWithGameInstance( this );
 }
 
 void USaveSaveGame_AsyncAction::AsyncSaveComplete( const FString &AsyncSlotName, int32 AsyncUserIndex, bool Success )
@@ -186,7 +186,7 @@ void USaveSaveGame_AsyncAction::AsyncSaveComplete( const FString &AsyncSlotName,
 	else
 		OnFailure.Broadcast( );
 
-	EndAction( );
+	SetReadyToDestroy( );
 }
 
 UCreateCheckpointSave_AsyncAction* UCreateCheckpointSave_AsyncAction::CreateCheckpoint( UObject *WorldContext )
@@ -198,12 +198,12 @@ void UCreateCheckpointSave_AsyncAction::Activate( void )
 {
 	UUpliftCampaignSaveUtilities::CreateCheckpointSave_Async( this, FCreateCheckpointComplete::CreateUObject( this, &UCreateCheckpointSave_AsyncAction::AsyncCheckpointComplete ) );
 	
-	StartAction( this, false );
+	RegisterWithGameInstance( this );
 }
 
 void UCreateCheckpointSave_AsyncAction::AsyncCheckpointComplete( const UObject *WorldContext, const UUpliftCampaignSave *CheckpointData, bool Success )
 {
 	OnComplete.Broadcast( Success, CheckpointData );
 
-	EndAction( );
+	SetReadyToDestroy( );
 }

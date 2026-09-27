@@ -2,13 +2,13 @@
 
 #pragma once
 
-#include "Kismet/BlueprintAsyncActionSF.h"
+#include "Kismet/BlueprintAsyncActionBase.h"
 
 #include "UpliftCampaignSaveBlueprintUtilities.generated.h"
 
 // Blueprint utility for asynchronously enumerating the collection of save games
 UCLASS( )
-class CAMPAIGN_API UEnumerateSaveGameHeaders_AsyncAction : public UBlueprintAsyncAction_SF
+class CAMPAIGN_API UEnumerateSaveGameHeaders_AsyncAction : public UBlueprintAsyncActionBase
 {
 	GENERATED_BODY( )
 public:
@@ -38,7 +38,7 @@ private:
 
 // Blueprint utility for asynchronously enumerating the collection of save games
 UCLASS( )
-class CAMPAIGN_API UForEachSaveGameHeaders_AsyncAction : public UBlueprintAsyncAction_SF
+class CAMPAIGN_API UForEachSaveGameHeaders_AsyncAction : public UBlueprintAsyncActionBase
 {
 	GENERATED_BODY( )
 public:
@@ -69,7 +69,7 @@ private:
 
 // Blueprint Utility for asynchronously loading a save game
 UCLASS( )
-class CAMPAIGN_API ULoadSaveGame_AsyncAction : public UBlueprintAsyncAction_SF
+class CAMPAIGN_API ULoadSaveGame_AsyncAction : public UBlueprintAsyncActionBase
 {
 	GENERATED_BODY( )
 public:
@@ -108,7 +108,7 @@ class UUpliftCampaignSave;
 
 // Blueprint utility for creating & writing a save game to disk
 UCLASS( )
-class CAMPAIGN_API USaveSaveGame_AsyncAction : public UBlueprintAsyncAction_SF
+class CAMPAIGN_API USaveSaveGame_AsyncAction : public UBlueprintAsyncActionBase
 {
 	GENERATED_BODY( )
 public:
@@ -177,7 +177,7 @@ private:
 
 // Async operations for creating and working with checkpoints
 UCLASS( )
-class UCreateCheckpointSave_AsyncAction : public UBlueprintAsyncAction_SF
+class UCreateCheckpointSave_AsyncAction : public UBlueprintAsyncActionBase
 {
 	GENERATED_BODY( )
 public:
