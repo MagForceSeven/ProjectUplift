@@ -46,3 +46,10 @@ Detailed descriptions of (some) things available in the ReadMe.
 * Remove some Campaign Save utilities that aren't really needed after implementing the view models
 * Two! save game version bumps!
 * Add an autosave to Strategy
+
+## September 2026
+* Campaign Game Instance using NativeSubsystemAccessor
+* Initial implementation of a grid overlay of the tactical play space
+* Initial implementation of a cursor to show grid highlights
+* Initial implementation of tactical turn phase ordering
+    * Including console command and gameplay tracking of win & loss state

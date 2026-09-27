@@ -245,11 +245,26 @@ Strategy (as of July 2026)
 
 Tactical is the mode that supports the short-term, repeated tactical gameplay of Uplift.
 
-As of July 2026, this consists of:
-* A HUD button which either:
-	* returns to Strategy if Tactical was launched from the Strategy game mode
-	* returns to the Shell if Tactical was launched using the Simulator option
-	* ends the PIE session if Tactical was lauched using PIE from an open Tactical map
+As of September 2026, this consists of:
+* A level Actor, `ATacticalExtents` that defines the bounds of the play space and the orientation of the grid
+    * A component provides a visualization of the grid in the Editor
+	* Debug rendering provides a visualization of the grid during gameplay
+	* A data store actor is spawned to track persistent grid data
+	   * It does not travel to Strategy upon completion of Tactical
+* A spawned Actor, `AMapGridCursor`, is spawned and controlled by the Idle Tactical Player Mode
+	* Moved by the Player Mode based on cursor location and intersection with ground plane
+	* Broadcasts Message when the grid cursor changes from one tile to another
+* A spawned Actor, `ATacticalTurnRuleset`, which is responsible for controlling the flow and sequence of the tactical gameplay
+    * Leverages a finite state machine structure from StarfireUtilities
+    * Unique entry points for new tactical sessions (which includes travel saves) or loading from a save game
+	* Turn sequencing for each player to take some set of actions to prepare for combat
+	* A single combat phase
+	* Continue between prepare and combat phases until player wins or loses
+		* At the end of tactical:
+	       * returns to Strategy if Tactical was launched from the Strategy game mode
+	       * returns to the Shell if Tactical was launched using the Simulator option
+	       * ends the PIE session if Tactical was lauched using PIE from an open Tactical map
+* A HUD button which triggers the end of tactical with a player victory
 * Optionally performs game data configuration of Tactical specific data required to run the Tactical gameplay correctly
 	* this is only done for Tactical PIE. Strategy or the Simulator modes should already have or have configured the game data for Tactical to run correctly
 * A pause menu (Options menu disabled/non-functional)
@@ -259,7 +274,7 @@ As of July 2026, this consists of:
 Tactical provides a base class for Tactical specific World Subsystems. They leverage the a property of the Uplift World Settings to identify the map as being specific to Tactical Gameplay.
 This base class derives from the subsystems in Game Feature Subsystems (Starfire Game) to allow future feature plugins to create mode specific subsystems that also match the feature activation status.
 
-Tactical (as of July 2026)
+Tactical (as of September 2026)
 ![](./Resources/Tactical.png)
 
 Pause Menu (as of May 2026)
