@@ -66,7 +66,7 @@ ACampaignGameMode::ACampaignGameMode( )
 
 void ACampaignGameMode::HandleMatchIsWaitingToStart( )
 {
-	const auto CampaignInstance = UCampaignGameInstance::Get( this ); check( CampaignInstance != nullptr );
+	const auto CampaignInstance = UCampaignGameInstance::GetSubsystem( this ); check( CampaignInstance != nullptr );
 	const auto FeaturesManager = UFeatureContentManager::GetSubsystem( this ); check( FeaturesManager != nullptr );
 	const auto SaveGames = UUpliftCampaignSaveSubsystem::GetSubsystem( this ); check( SaveGames != nullptr );
 
@@ -241,7 +241,7 @@ void ACampaignGameMode::InitGameModelData( void )
 
 	InitializeForNewGame( );
 
-	const auto CampaignInstance = UCampaignGameInstance::Get( this );
+	const auto CampaignInstance = UCampaignGameInstance::GetSubsystem( this );
 	check( CampaignInstance != nullptr );
 
 #if !UE_BUILD_SHIPPING
@@ -259,7 +259,7 @@ void ACampaignGameMode::InitializeForNewGame( void )
 	const auto DataStore = UPersistentDataStore::GetSubsystem( this );
 	check( DataStore != nullptr );
 
-	const auto CampaignInstance = UCampaignGameInstance::Get( this );
+	const auto CampaignInstance = UCampaignGameInstance::GetSubsystem( this );
 	check( CampaignInstance != nullptr );
 
 	const auto CampaignState = DataStore->SpawnSingleton< ADS_Campaign >( );

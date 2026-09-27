@@ -60,7 +60,7 @@ void ATacticalGameMode::InitializeForQuickPlay( )
 	const auto DataStore = UPersistentDataStore::GetSubsystem( this );
 	check( DataStore != nullptr );
 
-	const auto CampaignInstance = UCampaignGameInstance::Get( this );
+	const auto CampaignInstance = UCampaignGameInstance::GetSubsystem( this );
 	check( CampaignInstance != nullptr );
 
 	const auto BattleData = DataStore->SpawnSingleton< ADS_BattleData >( );
