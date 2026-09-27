@@ -8,6 +8,7 @@
 #include "Tactical/TacticalHUD.h"
 #include "Tactical/TacticalPawn.h"
 #include "Tactical/TacticalModeScopeCollection.h"
+#include "Tactical/TacticalTurnRuleset.h"
 
 #include "CampaignBundles.h"
 #include "Campaign/CampaignGameInstance.h"
@@ -30,6 +31,9 @@
 #include "UI/ViewModels/TacticalPlayerVM.h"
 
 #include "Messenger/Messenger.h"
+
+// Engine
+#include "Kismet/GameplayStatics.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(TacticalGameMode)
 
@@ -148,11 +152,25 @@ void ATacticalGameMode::TransitionIntoMode( )
 			CampaignAction->OnStartTactical( World );			
 		}
 	}
+
+	const auto TurnRuleset = ATacticalTurnRuleset::GetSingleton( this );
+	check( TurnRuleset != nullptr );
+	
+	TurnRuleset->HandleNewTacticalSession( );
 }
 
 void ATacticalGameMode::GameModeReady( )
 {
 	Super::GameModeReady( );
+
+	const auto TurnRuleset = ATacticalTurnRuleset::GetSingleton( this );
+	if (!ensureAlwaysMsgf( TurnRuleset != nullptr, TEXT( "Failed to find Turn Ruleset instance." ) ))
+	{
+		const auto PlayerController = UGameplayStatics::GetPlayerController( this, 0 );
+		PlayerController->ConsoleCommand( "quit" );
+
+		return;
+	}
 
 	UStarfireMessenger::GetSubsystem( this )->Broadcast< FMessage_TacticalModeReady >( );
 
@@ -172,6 +190,10 @@ void ATacticalGameMode::GameModeReady( )
 
 	if (UUpliftCampaignSaveSubsystem::GetSaveGameLoadingType( this ) == EExecGameLoading::LevelTransition)
 		UUpliftCampaignSaveUtilities::CreateCheckpointSave_Async( this, OnCheckpointComplete );
+
+	const auto SessionType = UUpliftCampaignSaveSubsystem::GetSaveGameLoadingType( this );
+	if (SessionType == EExecGameLoading::SaveGame)
+		TurnRuleset->HandleLoadedTacticalSession( );
 }
 
 void ATacticalGameMode::PreTransitionOutOfMode( )

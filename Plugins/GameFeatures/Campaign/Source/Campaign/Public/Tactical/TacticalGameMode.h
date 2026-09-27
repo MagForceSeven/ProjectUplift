@@ -8,6 +8,8 @@
 
 #include "TacticalGameMode.generated.h"
 
+class ATacticalTurnRuleset;
+
 // Tactical hook into the game mode chains
 UCLASS( )
 class CAMPAIGN_API ATacticalGameMode : public ACampaignGameMode
@@ -26,6 +28,12 @@ protected:
 	void GameModeReady( void ) override;
 	void PreTransitionOutOfMode( void ) override;
 	TSet< FPrimaryAssetId > GatherAssetsForModeBundles( void ) const override;
+
+	friend class ATacticalGameState;
+
+	// The type that should be instanced to handle the rules of the turn order
+	UPROPERTY( EditDefaultsOnly )
+	TSubclassOf< ATacticalTurnRuleset > TurnRulesType;
 };
 
 // Message indicating a readiness state of tactical game mode

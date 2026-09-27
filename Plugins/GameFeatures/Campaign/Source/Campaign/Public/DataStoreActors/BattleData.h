@@ -36,6 +36,18 @@ public:
 	UPROPERTY( BlueprintReadOnly )
 	TArray< TObjectPtr< ADS_Hero > > Squad;
 
+	// Whether or not the battle is currently completed or not
+	UPROPERTY( BlueprintReadOnly )
+	bool bMissionComplete = false;
+
+	// Whether or not the player won the battle
+	UPROPERTY( BlueprintReadOnly )
+	bool bPlayerVictory = false;
+	
+	// Mark the current mission has having been completed
+	UFUNCTION( BlueprintCallable, Category = "Tactical Scripting|Battle Data", meta = (WorldContext = "WorldContext") )
+	static void EndMission( const UObject *WorldContext, bool PlayerVictory = true );
+
 	// Game Mode Asset Provider
 	TSet< FPrimaryAssetId > GatherAssetsForModeBundles_Implementation( const FGameplayTag &Mode ) const override;
 };

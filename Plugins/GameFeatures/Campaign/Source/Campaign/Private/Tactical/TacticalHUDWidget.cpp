@@ -2,40 +2,17 @@
 
 #include "Tactical/TacticalHUDWidget.h"
 
-#include "Settings/CampaignSettings.h"
-#include "GameWorld/CampaignGameMode.h"
-
 #include "DataStoreActors/BattleData.h"
-
-#include "PersistentDataStore.h"
-
-// Engine
-#include "Kismet/GameplayStatics.h"
+#include "Tactical/TacticalTurnRuleset.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(TacticalHUDWidget)
 
 void UTacticalHUDWidget::TransitionToStrategy( )
 {
-	const auto DataStore = UPersistentDataStore::GetSubsystem( this );
-	check( DataStore != nullptr );
+	ADS_BattleData::EndMission( this, true );
 
-	const auto BattleData = DataStore->GetSingleton< ADS_BattleData >( );
+	const auto Ruleset = ATacticalTurnRuleset::GetSingleton( this );
+	check( Ruleset != nullptr );
 
-	if (BattleData->TacticalMode == ETacticalMode::PIE)
-	{
-		const auto PlayerController = UGameplayStatics::GetPlayerController( this, 0 );
-		PlayerController->ConsoleCommand( "quit" );
-
-		return;
-	}
-
-	const auto Settings = GetDefault< UCampaignSettings >( );
-
-	if (BattleData->TacticalMode == ETacticalMode::Simulator)
-	{
-		const auto ShellPath = Settings->ShellLevel.GetLongPackageFName( );
-		UGameplayStatics::OpenLevel( this, ShellPath );
-	}
-
-	ACampaignGameMode::TransitionToNewGameplayLevel( this, Settings->StrategyLevel );
+	Ruleset->EndCurrentTurn( );
 }
