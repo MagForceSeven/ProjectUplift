@@ -15,7 +15,6 @@
 #include "Settings/CampaignSettings.h"
 #include "Settings/CampaignPIESettings.h"
 #include "SaveGames/UpliftCampaignSaveSubsystem.h"
-#include "SaveGames/UpliftCampaignSaveUtilities.h"
 
 #include "PersistentDataStore.h"
 #include "DataStoreActors/Campaign.h"
@@ -30,6 +29,7 @@
 #include "Components/GameModeViewModels.h"
 #include "UI/ViewModels/TacticalPlayerVM.h"
 
+// Starfire Messenger
 #include "Messenger/Messenger.h"
 
 // Engine
@@ -173,23 +173,6 @@ void ATacticalGameMode::GameModeReady( )
 	}
 
 	UStarfireMessenger::GetSubsystem( this )->Broadcast< FMessage_TacticalModeReady >( );
-
-	// TODO: Move this to someplace else as more tactical structure is put into place
-	const auto OnCheckpointComplete = FCreateCheckpointComplete::CreateLambda( [ ]( const UObject *WorldContext, const UUpliftCampaignSave *CheckpointData, bool Success )
-	{
-		if (ensureAlways( Success ))
-		{
-			const auto SaveSubsystem = UUpliftCampaignSaveSubsystem::GetSubsystem( WorldContext );
-			check( SaveSubsystem != nullptr );
-
-			SaveSubsystem->TacticalStartCheckpoint = CheckpointData;
-
-			UUpliftCampaignSaveUtilities::SaveCheckpointToSlot_Async( WorldContext, SaveSubsystem->TacticalStartCheckpoint, "TacticalStart", 0, ESaveGameType::Auto );
-		}
-	});
-
-	if (UUpliftCampaignSaveSubsystem::GetSaveGameLoadingType( this ) == EExecGameLoading::LevelTransition)
-		UUpliftCampaignSaveUtilities::CreateCheckpointSave_Async( this, OnCheckpointComplete );
 
 	const auto SessionType = UUpliftCampaignSaveSubsystem::GetSaveGameLoadingType( this );
 	if (SessionType == EExecGameLoading::SaveGame)

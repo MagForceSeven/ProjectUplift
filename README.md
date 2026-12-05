@@ -75,6 +75,8 @@ Quick Highlights of how each Starfire Plugin is being used:
 	* Splat Task Manager used for Campaign Game Mode initialization over multiple frames without needing to tick the Game Mode Directly
 	* Specialized Native Tag macro for gameplay tag declarations scoped to classes
 	* Custom Blueprint Async Action class and Exec helper used by save games for blueprint and developer utilities
+* Starfire Action Vis
+    * Latent visual updates from the Tactical Turn Ruleset
 
 ## Organization
 
@@ -256,6 +258,7 @@ As of September 2026, this consists of:
 	* Broadcasts Message when the grid cursor changes from one tile to another
 * A spawned Actor, `ATacticalTurnRuleset`, which is responsible for controlling the flow and sequence of the tactical gameplay
     * Leverages a finite state machine structure from StarfireUtilities
+    * Leverages Visualizations (from Starfire Action Vis plugin) for handling visual game updates from each step in the tactical flow
     * Unique entry points for new tactical sessions (which includes travel saves) or loading from a save game
 	* Turn sequencing for each player to take some set of actions to prepare for combat
 	* A single combat phase

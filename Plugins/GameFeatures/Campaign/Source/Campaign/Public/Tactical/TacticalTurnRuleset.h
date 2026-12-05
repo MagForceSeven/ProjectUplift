@@ -10,8 +10,12 @@
 
 #include "TacticalTurnRuleset.generated.h"
 
+class UVisManager;
+class UTacticalRulesetVis;
+class UStarfireMessenger;
+
 // Ruleset controlling the overall turn order, arbitrating the which player should be executing orders
-UCLASS( Abstract, Blueprintable )
+UCLASS( Abstract, Blueprintable, HideCategories=(Replication, "Actor Tick", Rendering, Actor, Collision, HLOD, Input, Physics, WorldPartition, LevelInstance, Cooking, DataLayers, Events) )
 class CAMPAIGN_API ATacticalTurnRuleset : public AModularActor, public FFiniteStateMachine, public TActorSingletonAccessors< ATacticalTurnRuleset >
 {
 	GENERATED_BODY( )
@@ -51,6 +55,9 @@ public:
 	UE_DECLARE_GAMEPLAY_TAG_SCOPED( StateName_EndTactical );
 
 protected:
+	// Actor API
+	void BeginPlay( ) override;
+
 	// StateName_CreateTactical state machine functions
 	void CreateTactical_Begin( const FGameplayTag &PreviousState );
 	void CreateTactical_Tick( float DeltaT );
@@ -123,4 +130,30 @@ protected:
 
 	// Check the state of the visualization process
 	[[nodiscard]] bool IsWaitingOnVisualization( void ) const;
+
+	// Visualizations that should run for specific ruleset states
+	UPROPERTY( EditDefaultsOnly, meta = (Categories = "Ruleset.State") )
+	TMap< FGameplayTag, TSubclassOf< UTacticalRulesetVis > > StateVisualizations;
+
+private:
+	// A state change that was requested
+	UPROPERTY( )
+	FGameplayTag PendingState;
+	
+	// Cached reference to the message bus
+	UPROPERTY( )
+	TObjectPtr< UStarfireMessenger > Messenger;
+
+	// Find and start a visualization based on the current state of the ruleset
+	void MaybeQueueStateVisualization( );
+	
+	// Cached reference to the vis manager
+	UPROPERTY( )
+	TObjectPtr< UVisManager > VisManager;
+
+	// Names of supported checkpoints and auto-saves
+	static const FString TacticalStartCheckpointName;
+	static const FString TurnStartCheckpointName;
+	// Checkpoints that have been queued to be saved as soon as it is legal
+	TSet< FString > QueuedSaveCheckpoints;
 };

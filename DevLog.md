@@ -53,3 +53,11 @@ Detailed descriptions of (some) things available in the ReadMe.
 * Initial implementation of a cursor to show grid highlights
 * Initial implementation of tactical turn phase ordering
     * Including console command and gameplay tracking of win & loss state
+
+## November 2026
+* Integration of Starfire Action Vis plugin
+* Integration of Visualizations into tactical turn sequencing
+  * Addresses a few todos left knowing this was needed
+* Implement Starfire Messenger broadcasts for tactical turn phase changes
+* Implement Save Game blocker objects to prevent saving during visualizations or outside of specific turn phases
+  * Addresses a todo from the tactical start autosave knowingly not being in the right place (now it is)

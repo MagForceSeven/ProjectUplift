@@ -27,6 +27,15 @@
 	],
 	"Plugins": [
 		{
+			"Name": "StarfireActionVis",
+			"Enabled": true,
+			"SupportedTargetPlatforms": [
+				"Win64",
+				"Linux",
+				"LinuxArm64"
+			]
+		},
+		{
 			"Name": "StarfireAssets",
 			"Enabled": true
 		},

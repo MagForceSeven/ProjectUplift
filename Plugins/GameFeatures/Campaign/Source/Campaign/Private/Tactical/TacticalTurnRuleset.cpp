@@ -2,9 +2,21 @@
 
 #include "Tactical/TacticalTurnRuleset.h"
 
+#include "Tactical/TacticalTurnMessages.h"
+#include "Tactical/TacticalRulesetVis.h"
+
 #include "DataStoreActors/BattleData.h"
 #include "GameWorld/CampaignGameMode.h"
 #include "Settings/CampaignSettings.h"
+
+#include "SaveGames/UpliftCampaignSaveSubsystem.h"
+#include "SaveGames/UpliftCampaignSaveUtilities.h"
+
+// Starfire Messenger
+#include "Messenger/Messenger.h"
+
+// Starfire Action Vis
+#include "ActionVis/VisManager.h"
 
 // Engine
 #include "Kismet/GameplayStatics.h"
@@ -25,6 +37,9 @@ UE_DEFINE_GAMEPLAY_TAG( ATacticalTurnRuleset::StateName_BeginCombat,		"Ruleset.S
 UE_DEFINE_GAMEPLAY_TAG( ATacticalTurnRuleset::StateName_EndCombat,			"Ruleset.State.EndCombat" )
 UE_DEFINE_GAMEPLAY_TAG( ATacticalTurnRuleset::StateName_EndRound,			"Ruleset.State.EndRound" )
 UE_DEFINE_GAMEPLAY_TAG( ATacticalTurnRuleset::StateName_EndTactical,		"Ruleset.State.EndTactical" )
+
+const FString ATacticalTurnRuleset::TacticalStartCheckpointName( "TacticalStart" );
+const FString ATacticalTurnRuleset::TurnStartCheckpointName( "TurnStart" );
 
 ATacticalTurnRuleset::ATacticalTurnRuleset( )
 {
@@ -81,6 +96,20 @@ ATacticalTurnRuleset::ATacticalTurnRuleset( )
 	}
 }
 
+void ATacticalTurnRuleset::BeginPlay( )
+{
+	Super::BeginPlay( );
+
+	Messenger = UStarfireMessenger::GetSubsystem( this );
+	check( Messenger != nullptr );
+
+	VisManager = UVisManager::GetSubsystem( this );
+	check( VisManager != nullptr );
+
+	if (PendingState.IsValid( ))
+		GotoState( PendingState );
+}
+
 void ATacticalTurnRuleset::Tick( float DeltaTime )
 {
 	Super::Tick( DeltaTime );
@@ -90,12 +119,18 @@ void ATacticalTurnRuleset::Tick( float DeltaTime )
 
 void ATacticalTurnRuleset::HandleNewTacticalSession( )
 {
-	GotoState( StateName_CreateTactical );
+	if (HasActorBegunPlay( ))
+		GotoState( StateName_CreateTactical );
+	else
+		PendingState = StateName_CreateTactical;
 }
 
 void ATacticalTurnRuleset::HandleLoadedTacticalSession( )
 {
-	GotoState( StateName_LoadTactical );
+	if (HasActorBegunPlay( ))
+		GotoState( StateName_LoadTactical );
+	else
+		PendingState = StateName_LoadTactical;
 }
 
 void ATacticalTurnRuleset::EndCurrentTurn( )
@@ -117,6 +152,11 @@ void ATacticalTurnRuleset::EndCurrentTurn( const UObject *WorldContext )
 //*********************************************************************
 void ATacticalTurnRuleset::CreateTactical_Begin( const FGameplayTag &PreviousState )
 {
+	MaybeQueueStateVisualization( );
+
+	Messenger->Broadcast< FTacticalTurnMessage_CreateTactical >( );
+
+	QueuedSaveCheckpoints.Add( TacticalStartCheckpointName );
 }
 
 void ATacticalTurnRuleset::CreateTactical_Tick( float DeltaT )
@@ -134,6 +174,9 @@ void ATacticalTurnRuleset::CreateTactical_End( const FGameplayTag &NextState )
 //*********************************************************************
 void ATacticalTurnRuleset::LoadTactical_Begin( const FGameplayTag &PreviousState )
 {
+	MaybeQueueStateVisualization( );
+
+	Messenger->Broadcast< FTacticalTurnMessage_LoadTactical >( );
 }
 
 void ATacticalTurnRuleset::LoadTactical_Tick( float DeltaT )
@@ -151,6 +194,9 @@ void ATacticalTurnRuleset::LoadTactical_End( const FGameplayTag &NextState )
 //*********************************************************************
 void ATacticalTurnRuleset::BeginRound_Begin( const FGameplayTag &PreviousState )
 {
+	MaybeQueueStateVisualization( );
+
+	Messenger->Broadcast< FTacticalTurnMessage_BeginRound >( );
 }
 
 void ATacticalTurnRuleset::BeginRound_Tick( float DeltaT )
@@ -168,6 +214,9 @@ void ATacticalTurnRuleset::BeginRound_End( const FGameplayTag &NextState )
 //*********************************************************************
 void ATacticalTurnRuleset::PreTurn_Begin( const FGameplayTag &PreviousState )
 {
+	MaybeQueueStateVisualization( );
+
+	Messenger->Broadcast< FTacticalTurnMessage_PreTurn >( );
 }
 
 void ATacticalTurnRuleset::PreTurn_Tick( float DeltaT )
@@ -185,6 +234,12 @@ void ATacticalTurnRuleset::PreTurn_End( const FGameplayTag &NextState )
 //*********************************************************************
 void ATacticalTurnRuleset::BeginTurn_Begin( const FGameplayTag &PreviousState )
 {
+	MaybeQueueStateVisualization( );
+
+	Messenger->Broadcast< FTacticalTurnMessage_BeginTurn >( );
+
+	// TODO: Only do this for the Human Player - maybe not the same time the tactical start??
+	// QueuedSaveCheckpoints.Add( TurnStartCheckpointName );
 }
 
 void ATacticalTurnRuleset::BeginTurn_Tick( float DeltaT )
@@ -202,10 +257,34 @@ void ATacticalTurnRuleset::BeginTurn_End( const FGameplayTag &NextState )
 //*********************************************************************
 void ATacticalTurnRuleset::Action_Begin( const FGameplayTag &PreviousState )
 {
+	MaybeQueueStateVisualization( );
+
+	Messenger->Broadcast< FTacticalTurnMessage_UnitAction >( );
 }
 
 void ATacticalTurnRuleset::Action_Tick( float DeltaT )
 {
+	if (!IsWaitingOnVisualization( ) && !QueuedSaveCheckpoints.IsEmpty( ))
+	{
+		const auto OnCheckpointComplete = FCreateCheckpointComplete::CreateLambda( [ Checkpoints = QueuedSaveCheckpoints ]( const UObject *WorldContext, const UUpliftCampaignSave *CheckpointData, bool Success )
+		{
+			if (ensureAlways( Success ))
+			{
+				const auto SaveSubsystem = UUpliftCampaignSaveSubsystem::GetSubsystem( WorldContext );
+				check( SaveSubsystem != nullptr );
+
+				if (Checkpoints.Contains( TacticalStartCheckpointName ))
+					SaveSubsystem->TacticalStartCheckpoint = CheckpointData;
+				// TODO: Turn Start Checkpoint
+
+				for (const auto &CP : Checkpoints)
+					UUpliftCampaignSaveUtilities::SaveCheckpointToSlot_Async( WorldContext, CheckpointData, CP, 0, ESaveGameType::Auto );
+			}
+		} );
+
+		UUpliftCampaignSaveUtilities::CreateCheckpointSave_Async( this, OnCheckpointComplete );
+		QueuedSaveCheckpoints.Empty( );
+	}
 }
 
 void ATacticalTurnRuleset::Action_End( const FGameplayTag &NextState )
@@ -255,6 +334,9 @@ void ATacticalTurnRuleset::EndVisualization_End( const FGameplayTag &NextState )
 //*********************************************************************
 void ATacticalTurnRuleset::EndTurn_Begin( const FGameplayTag &PreviousState )
 {
+	MaybeQueueStateVisualization( );
+
+	Messenger->Broadcast< FTacticalTurnMessage_EndTurn >( );
 }
 
 void ATacticalTurnRuleset::EndTurn_Tick( float DeltaT )
@@ -280,6 +362,9 @@ void ATacticalTurnRuleset::EndTurn_End( const FGameplayTag &NextState )
 //*********************************************************************
 void ATacticalTurnRuleset::PreCombat_Begin( const FGameplayTag &PreviousState )
 {
+	MaybeQueueStateVisualization( );
+
+	Messenger->Broadcast< FTacticalTurnMessage_PreCombat >( );
 }
 
 void ATacticalTurnRuleset::PreCombat_Tick( float DeltaT )
@@ -303,6 +388,9 @@ void ATacticalTurnRuleset::PreCombat_End( const FGameplayTag &NextState )
 //*********************************************************************
 void ATacticalTurnRuleset::BeginCombat_Begin( const FGameplayTag &PreviousState )
 {
+	MaybeQueueStateVisualization( );
+
+	Messenger->Broadcast< FTacticalTurnMessage_BeginCombat >( );
 }
 
 void ATacticalTurnRuleset::BeginCombat_Tick( float DeltaT )
@@ -320,6 +408,9 @@ void ATacticalTurnRuleset::BeginCombat_End( const FGameplayTag &NextState )
 //*********************************************************************
 void ATacticalTurnRuleset::EndCombat_Begin( const FGameplayTag &PreviousState )
 {
+	MaybeQueueStateVisualization( );
+
+	Messenger->Broadcast< FTacticalTurnMessage_EndCombat >( );
 }
 
 void ATacticalTurnRuleset::EndCombat_Tick( float DeltaT )
@@ -337,6 +428,9 @@ void ATacticalTurnRuleset::EndCombat_End( const FGameplayTag &NextState )
 //*********************************************************************
 void ATacticalTurnRuleset::EndRound_Begin( const FGameplayTag &PreviousState )
 {
+	MaybeQueueStateVisualization( );
+
+	Messenger->Broadcast< FTacticalTurnMessage_EndRound >( );
 }
 
 void ATacticalTurnRuleset::EndRound_Tick( float DeltaT )
@@ -359,6 +453,9 @@ void ATacticalTurnRuleset::EndRound_End( const FGameplayTag &NextState )
 //*********************************************************************
 void ATacticalTurnRuleset::EndTactical_Begin( const FGameplayTag &PreviousState )
 {
+	MaybeQueueStateVisualization( );
+
+	Messenger->Broadcast< FTacticalTurnMessage_EndTactical >( );
 }
 
 void ATacticalTurnRuleset::EndTactical_Tick( float DeltaT )
@@ -397,10 +494,18 @@ void ATacticalTurnRuleset::EndTactical_End( const FGameplayTag &NextState )
 // Other Ruleset Utilities
 //*********************************************************************
 
+void ATacticalTurnRuleset::MaybeQueueStateVisualization( )
+{
+	const auto VisType = StateVisualizations.Find( GetCurrentState( ) );
+	if (VisType == nullptr)
+		return;
+
+	VisManager->StartVisualization< UTacticalRulesetVis >( *VisType );
+}
+
 bool ATacticalTurnRuleset::IsWaitingOnVisualization( ) const
 {
-	// TODO: Visualization Hook
-	return false;
+	return VisManager->IsBusy( );
 }
 
 //*********************************************************************

@@ -46,6 +46,7 @@ public class Campaign : ModuleRules
 				"GameFeatureSubsystems",
 				"LevelMetadata",
 				"PlayerModes",
+				"StarfireActionVis",
 				"StarfireAssets",
 				"StarfireDataActors",
 				"StarfireGameCore",
@@ -56,6 +57,7 @@ public class Campaign : ModuleRules
 				"StarfireUtilities",
 
 				"Uplift",
+				"GameAttributes",
 				// ... add other public dependencies that you statically link with here ...
 			}
 		);
