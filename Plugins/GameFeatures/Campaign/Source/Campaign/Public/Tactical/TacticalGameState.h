@@ -12,9 +12,10 @@ class CAMPAIGN_API ATacticalGameState : public ACampaignGameState
 {
 	GENERATED_BODY( )
 public:
-	// Actor API
-	void BeginPlay( ) override;
-
 	// Game Mode Base API
 	void ReceivedGameModeClass( void ) override;
+
+protected:
+	// Actor API
+	void BeginPlay( ) override;
 };

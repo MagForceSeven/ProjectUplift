@@ -5,15 +5,16 @@
 #include "Tactical/TacticalGameMode.h"
 #include "Tactical/TacticalTurnRuleset.h"
 
+#include "SaveGames/UpliftCampaignSaveUtilities.h"
+#include "SaveGames/Blockers/TacticalRulesetBlocker.h"
+
 #include UE_INLINE_GENERATED_CPP_BY_NAME(TacticalGameState)
 
 void ATacticalGameState::BeginPlay( )
 {
 	Super::BeginPlay( );
 
-	// TODO: Save Game Blockers
-	//USRPGSaveGameUtilities::AddSaveGameBlocker( this, FSaveBlocker_ActiveVisualization( ) );
-	//USRPGSaveGameUtilities::AddSaveGameBlocker( this, FSaveBlocker_TacticalTurnState( ) );
+	UUpliftCampaignSaveUtilities::AddSaveGameBlocker( this, FTacticalRulesetBlocker( ) );
 }
 
 void ATacticalGameState::ReceivedGameModeClass( void )
