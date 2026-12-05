@@ -12,4 +12,8 @@ class CAMPAIGN_API ACampaignGameState : public AUpliftGameState
 {
 	GENERATED_BODY( )
 public:
+	
+protected:
+	// Actor API
+	void BeginPlay( ) override;
 };
